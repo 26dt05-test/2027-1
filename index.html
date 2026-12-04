@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 개인용 디지털 다이어리</title>
+  <!-- Pretendard 웹폰트 로드 (미로드 환경에서도 시스템 한글 폰트 폴백 지원) -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    /* ==========================================================================
+       디자인 시스템 변수 (딥 퍼플 & 로즈 핑크 감성 디지털 다이어리 테마)
+       ========================================================================== */
+    :root {
+      --bg-primary: #291A36;         /* 딥 퍼플 메인 배경 */
+      --bg-card: #332143;            /* 카드 및 컨테이너 배경 */
+      --bg-elevated: #3E2A52;        /* 보조 버튼 및 호버 배경 */
+      --bg-input: #23152E;           /* 입력창 배경 */
+      --mobile-header-bg: #65006D;   /* 모바일 헤더 포인트 배경 */
+      
+      --text-primary: #FBEFF5;       /* 기본 소프트 핑크 화이트 글씨 */
+      --text-secondary: #DFC6D5;     /* 보조 텍스트 */
+      --text-muted: #A98E9E;         /* 비활성 및 안내 텍스트 */
+      
+      --accent-pink: #E48BA7;        /* 로즈 핑크 메인 강조 */
+      --accent-pink-soft: rgba(228, 139, 167, 0.2);
+      --accent-pink-glow: rgba(228, 139, 167, 0.4);
+      --accent-yellow: #FFBC32;      /* 추가·저장 웜 옐로우 버튼 */
+      --accent-yellow-hover: #f5ae1b;
+      --accent-yellow-text: #291A36;
+      
+      --schedule-card-bg: #FFFFFF;   /* 화이트 일정 카드 배경 */
+      --schedule-card-text: #291A36; /* 화이트 카드 내 진한 텍스트 */
+      --schedule-card-sub: #5E4B6E;  /* 화이트 카드 내 보조 텍스트 */
+      
+      --success-color: #6EE7B7;      /* 저장 알림 긍정 상태 */
+      --danger-color: #FDA4AF;       /* 삭제 버튼 경고 상태 */
+      --danger-bg: rgba(253, 164, 175, 0.16);
+      
+      --border-color: rgba(251, 239, 245, 0.16); /* 얇고 세련된 구분선 */
+      --grid-line: rgba(251, 239, 245, 0.12);    /* 달력 날짜 사이 얇은 구분선 */
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    /* 기본 초기화 및 박스 모델 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden; /* 모바일 가로 스크롤 원천 방지 */
+    }
+
+    body {
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 14px 96px; /* 오른쪽 아래 + 버튼 여백 확보 */
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    /* 전체 레이아웃 컨테이너 (PC/태블릿 2열, 모바일 1열 자동 조정) */
+    .app-container {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .main-workspace {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .left-column,
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0; /* 그리드 내 자식 넘침 방지 */
+    }
+
+    /* ==========================================================================
+       헤더 및 영문 월 이름(JANUARY 등) + 2027 내비게이션
+       ========================================================================== */
+    .app-header {
+      background: linear-gradient(135deg, rgba(101, 0, 109, 0.55) 0%, var(--bg-card) 100%);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: 0 10px 28px rgba(15, 7, 23, 0.35);
+    }
+
+    .header-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .app-subtitle {
+      font-size: 14px;
+      color: var(--accent-pink);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .korean-month-pill {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background-color: rgba(251, 239, 245, 0.1);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .month-title-group {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .current-month-title {
+      font-size: clamp(24px, 4.6vw, 42px); /* 360px~PC까지 자동 크기 조절로 겹침 방지 */
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+    }
+
+    .current-year-badge {
+      font-size: clamp(18px, 3.2vw, 26px);
+      font-weight: 700;
+      color: var(--accent-pink);
+      letter-spacing: 0.06em;
+    }
+
+    .nav-btn {
+      min-height: 46px; /* 최소 44px 터치 영역 확보 */
+      min-width: 46px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--accent-pink);
+      background-color: var(--accent-pink-soft);
+      color: #FFFFFF;
+    }
+
+    .nav-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       달력 영역 (일~토 7열, 주말 핑크색 원 강조, 날짜 사이 얇은 구분선)
+       ========================================================================== */
+    .calendar-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px 14px;
+      box-shadow: 0 10px 28px rgba(15, 7, 23, 0.35);
+    }
+
+    .weekdays-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr)); /* 7개 요일 균등 분할 */
+      text-align: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--grid-line);
+    }
+
+    .weekday {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    .weekday.sun,
+    .weekday.sat {
+      color: var(--accent-pink);
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr)); /* 7열 고정 */
+      border-left: 1px solid var(--grid-line);
+    }
+
+    .day-cell {
+      min-height: 58px;
+      border: none;
+      border-right: 1px solid var(--grid-line);
+      border-bottom: 1px solid var(--grid-line);
+      background-color: transparent;
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: background-color 0.15s ease;
+      padding: 6px 2px;
+      gap: 4px;
+    }
+
+    .day-cell.empty {
+      background-color: rgba(25, 14, 35, 0.25);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .day-cell:hover:not(.empty):not(.selected) {
+      background-color: rgba(228, 139, 167, 0.12);
+    }
+
+    /* 날짜 숫자 원형 래퍼 (토요일·일요일 핑크색 원 강조 지원) */
+    .day-num-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+      line-height: 1;
+    }
+
+    /* 토요일과 일요일 날짜 핑크색 원 강조 */
+    .day-cell.sun .day-num-circle,
+    .day-cell.sat .day-num-circle {
+      background-color: rgba(228, 139, 167, 0.22);
+      border: 1px solid var(--accent-pink);
+      color: #FBEFF5;
+    }
+
+    /* 선택된 날짜 뚜렷한 강조 표시 */
+    .day-cell.selected {
+      background-color: rgba(228, 139, 167, 0.18);
+    }
+
+    .day-cell.selected .day-num-circle {
+      background-color: var(--accent-pink);
+      border-color: var(--accent-pink);
+      color: #291A36 !important;
+      font-weight: 800;
+      box-shadow: 0 0 14px var(--accent-pink-glow);
+      transform: scale(1.06);
+    }
+
+    /* 일정 및 기록 표시 영역 (일정이 있는 날짜에 작은 점 표시) */
+    .entry-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 12px;
+    }
+
+    .schedule-pink-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--accent-pink);
+      box-shadow: 0 0 6px var(--accent-pink-glow);
+      flex-shrink: 0;
+    }
+
+    .day-cell.selected .schedule-pink-dot {
+      background-color: var(--accent-yellow);
+      box-shadow: 0 0 6px rgba(255, 188, 50, 0.8);
+    }
+
+    .entry-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: var(--text-secondary);
+      opacity: 0.75;
+    }
+
+    .entry-mood-mini {
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    /* ==========================================================================
+       선택된 날짜 일정(화이트 카드 & 세로 타임라인) 및 기록 영역
+       ========================================================================== */
+    .diary-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 22px 18px;
+      box-shadow: 0 10px 28px rgba(15, 7, 23, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .diary-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 14px;
+    }
+
+    .selected-date-heading {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .save-status-badge {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background-color: var(--bg-elevated);
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .save-status-badge.saved {
+      background-color: rgba(110, 231, 183, 0.16);
+      color: var(--success-color);
+    }
+
+    .section-label {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    /* 일정 관리 섹션 */
+    .schedule-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .schedule-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .schedule-section-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .schedule-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .schedule-total-pill {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background-color: var(--accent-pink-soft);
+      color: var(--accent-pink);
+      border: 1px solid rgba(228, 139, 167, 0.35);
+    }
+
+    .btn-inline-add {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background-color: var(--accent-yellow);
+      color: var(--accent-yellow-text);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-inline-add:hover {
+      background-color: var(--accent-yellow-hover);
+    }
+
+    /* 일정 입력 패널 (+ 버튼을 누르면 나타남, 모바일에서는 달력 아래 위치) */
+    .schedule-form-panel {
+      background-color: rgba(25, 14, 35, 0.65);
+      border: 1px solid var(--accent-pink);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: panelFadeIn 0.2s ease;
+    }
+
+    .schedule-form-panel.open {
+      display: flex;
+    }
+
+    @keyframes panelFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .schedule-form-panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent-pink);
+    }
+
+    .schedule-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .schedule-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .input-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .input-field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .schedule-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 15px;
+      transition: border-color 0.2s ease;
+      color-scheme: dark;
+    }
+
+    .schedule-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .schedule-input:focus {
+      outline: none;
+      border-color: var(--accent-pink);
+      box-shadow: 0 0 0 3px var(--accent-pink-soft);
+    }
+
+    .schedule-form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .schedule-form-actions .btn-yellow-save {
+      flex: 2;
+    }
+
+    .schedule-form-actions .btn-secondary {
+      flex: 1;
+    }
+
+    /* 세로 타임라인 및 흰색(#FFFFFF) 일정 카드 */
+    .timeline-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-left: 24px;
+    }
+
+    .timeline-container::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 10px;
+      bottom: 10px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--accent-pink) 0%, rgba(228, 139, 167, 0.25) 100%);
+      border-radius: 2px;
+    }
+
+    .timeline-container.is-empty {
+      padding-left: 0;
+    }
+
+    .timeline-container.is-empty::before {
+      display: none;
+    }
+
+    .schedule-empty {
+      text-align: center;
+      padding: 22px 14px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-color);
+      color: var(--text-muted);
+      font-size: 15px;
+      background-color: rgba(25, 14, 35, 0.3);
+    }
+
+    .timeline-item-wrapper {
+      position: relative;
+    }
+
+    /* 타임라인 세로선 위의 노드 점 */
+    .timeline-node {
+      position: absolute;
+      left: -22px;
+      top: 18px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: var(--accent-pink);
+      border: 2px solid var(--bg-card);
+      box-shadow: 0 0 0 2px var(--accent-pink);
+    }
+
+    .schedule-item {
+      background-color: var(--schedule-card-bg);
+      color: var(--schedule-card-text);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(15, 7, 23, 0.28);
+      border: 2px solid transparent;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .schedule-item.editing {
+      border-color: var(--accent-yellow);
+      box-shadow: 0 0 0 3px rgba(255, 188, 50, 0.35);
+    }
+
+    .schedule-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .schedule-time-tag {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background-color: #FBEFF5;
+      color: #65006D;
+    }
+
+    .schedule-item-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--schedule-card-text);
+      word-break: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .schedule-item-memo {
+      font-size: 14px;
+      color: var(--schedule-card-sub);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      line-height: 1.5;
+    }
+
+    .schedule-item-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      border-top: 1px solid #F1E6EE;
+      padding-top: 10px;
+      margin-top: 2px;
+    }
+
+    .btn-item-edit,
+    .btn-item-delete {
+      min-height: 44px; /* 손가락으로 누르기 편한 최소 44px 높이 */
+      min-width: 72px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-item-edit {
+      background-color: #F7EDF3;
+      color: #291A36;
+      border: 1px solid #E2CEDB;
+    }
+
+    .btn-item-edit:hover {
+      background-color: #EFE0EA;
+      border-color: var(--accent-pink);
+    }
+
+    .btn-item-delete {
+      background-color: #FFF1F3;
+      color: #BE123C;
+      border: 1px solid #FECDD3;
+    }
+
+    .btn-item-delete:hover {
+      background-color: #FFE4E6;
+    }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid var(--border-color);
+      margin: 2px 0;
+    }
+
+    /* 기분 선택 버튼 그룹 */
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 8px;
+    }
+
+    .mood-btn {
+      min-height: 46px; /* 최소 44px 확보 */
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .mood-btn:hover {
+      border-color: var(--accent-pink);
+    }
+
+    .mood-btn.active {
+      background-color: var(--accent-pink-soft);
+      border-color: var(--accent-pink);
+      color: #FFFFFF;
+      box-shadow: 0 0 12px var(--accent-pink-glow);
+    }
+
+    /* 메모 입력창 */
+    .diary-textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color 0.2s ease;
+    }
+
+    .diary-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .diary-textarea:focus {
+      outline: none;
+      border-color: var(--accent-pink);
+      box-shadow: 0 0 0 3px var(--accent-pink-soft);
+    }
+
+    /* 추가·저장 노란색(#FFBC32) 및 삭제 액션 버튼 */
+    .action-buttons {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-yellow-save,
+    .btn-primary,
+    .btn-danger {
+      min-height: 48px; /* 최소 44px 이상 확보 */
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 14px;
+    }
+
+    .btn-yellow-save,
+    .btn-primary {
+      background-color: var(--accent-yellow);
+      color: var(--accent-yellow-text);
+      box-shadow: 0 4px 14px rgba(255, 188, 50, 0.3);
+    }
+
+    .btn-yellow-save:hover,
+    .btn-primary:hover {
+      background-color: var(--accent-yellow-hover);
+    }
+
+    .btn-yellow-save:active,
+    .btn-primary:active,
+    .btn-danger:active {
+      transform: scale(0.98);
+    }
+
+    .btn-danger {
+      background-color: var(--danger-bg);
+      color: var(--danger-color);
+      border: 1px solid rgba(253, 164, 175, 0.35);
+    }
+
+    .btn-danger:hover {
+      background-color: rgba(253, 164, 175, 0.25);
+    }
+
+    /* ==========================================================================
+       하단 데이터 백업 및 복원 영역
+       ========================================================================== */
+    .backup-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .backup-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+
+    .backup-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-pink);
+      background-color: var(--accent-pink-soft);
+    }
+
+    /* ==========================================================================
+       오른쪽 아래 노란색(+) 플로팅 추가 버튼
+       ========================================================================== */
+    .fab-add-btn {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--accent-yellow);
+      color: var(--accent-yellow-text);
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(255, 188, 50, 0.25);
+      z-index: 900;
+      transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+
+    .fab-add-btn:hover {
+      background-color: var(--accent-yellow-hover);
+      transform: scale(1.06);
+    }
+
+    .fab-add-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ==========================================================================
+       커스텀 알림 토스트 및 확인 모달 (alert/confirm 대체)
+       ========================================================================== */
+    .toast-message {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background-color: #3E2A52;
+      color: var(--text-primary);
+      border: 1px solid var(--accent-pink);
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      z-index: 1000;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+      white-space: normal;
+    }
+
+    .toast-message.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 7, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-text {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--text-primary);
+    }
+
+    .modal-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       태블릿 & 스마트폰 반응형 (360px, 390px, 430px 검증 및 가로 스크롤 방지)
+       ========================================================================== */
+    @media (max-width: 900px) {
+      .main-workspace {
+        grid-template-columns: 1fr; /* 모바일/태블릿에서 달력 아래로 일정·입력창 배치 */
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px 10px 92px;
+      }
+
+      /* 모바일 헤더 #65006D 적용 */
+      .app-header {
+        background: var(--mobile-header-bg);
+        border-color: rgba(228, 139, 167, 0.35);
+        padding: 16px 14px;
+      }
+
+      .nav-btn {
+        padding: 0 11px;
+        font-size: 14px;
+        min-height: 44px;
+      }
+
+      .calendar-card {
+        padding: 14px 8px;
+      }
+
+      .day-cell {
+        min-height: 50px;
+        padding: 4px 1px;
+      }
+
+      .day-num-circle {
+        width: 28px;
+        height: 28px;
+        font-size: 14px;
+      }
+
+      .diary-card {
+        padding: 18px 14px;
+      }
+
+      .selected-date-heading {
+        font-size: 18px;
+      }
+
+      .schedule-form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .mood-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .action-buttons,
+      .backup-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .fab-add-btn {
+        right: 16px;
+        bottom: 18px;
+        width: 54px;
+        height: 54px;
+        font-size: 28px;
+      }
+    }
+
+    /* 360px ~ 390px 초소형 스마트폰 전용 미세 조정 */
+    @media (max-width: 395px) {
+      .nav-btn .nav-btn-label {
+        display: none; /* 360px 폭에서 영문 월 제목과 2027 숫자가 넉넉히 표시되도록 화살표만 유지 */
+      }
+
+      .nav-btn {
+        padding: 0 12px;
+        min-width: 44px;
+      }
+
+      .current-month-title {
+        font-size: clamp(22px, 6.4vw, 27px);
+      }
+
+      .current-year-badge {
+        font-size: 17px;
+      }
+
+      .weekday {
+        font-size: 12px;
+      }
+
+      .day-num-circle {
+        width: 26px;
+        height: 26px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-container">
+    <!-- 상단 헤더: 영문 월 이름(JANUARY 등) + 2027 및 월 이동 내비게이션 -->
+    <header class="app-header">
+      <div class="header-top-meta">
+        <span class="app-subtitle">PERSONAL DIGITAL DIARY</span>
+        <span id="koreanMonthPill" class="korean-month-pill">2027년 1월</span>
+      </div>
+      <nav class="month-nav" aria-label="월 이동 탐색">
+        <button type="button" id="prevMonthBtn" class="nav-btn" aria-label="이전 달로 이동">
+          <span>◀</span><span class="nav-btn-label">이전</span>
+        </button>
+        <div class="month-title-group">
+          <h1 id="currentMonthTitle" class="current-month-title">JANUARY</h1>
+          <span class="current-year-badge">2027</span>
+        </div>
+        <button type="button" id="nextMonthBtn" class="nav-btn" aria-label="다음 달로 이동">
+          <span class="nav-btn-label">다음</span><span>▶</span>
+        </button>
+      </nav>
+    </header>
+
+    <div class="main-workspace">
+      <!-- 왼쪽(모바일 상단): 월별 달력 영역 -->
+      <div class="left-column">
+        <section class="calendar-card" aria-label="2027년 월별 달력">
+          <div class="weekdays-grid" role="row">
+            <div class="weekday sun" role="columnheader">SUN</div>
+            <div class="weekday" role="columnheader">MON</div>
+            <div class="weekday" role="columnheader">TUE</div>
+            <div class="weekday" role="columnheader">WED</div>
+            <div class="weekday" role="columnheader">THU</div>
+            <div class="weekday" role="columnheader">FRI</div>
+            <div class="weekday sat" role="columnheader">SAT</div>
+          </div>
+          <div id="daysGrid" class="days-grid" role="grid">
+            <!-- JavaScript로 2027년 날짜 셀 동적 렌더링 -->
+          </div>
+        </section>
+
+        <!-- 데이터 백업 및 복원 영역 -->
+        <section class="backup-card" aria-label="데이터 백업 및 복원">
+          <h3 class="backup-title">📦 다이어리 백업 및 복원</h3>
+          <p class="backup-desc">
+            모든 일정과 기록은 현재 브라우저에 자동 저장됩니다. JSON 파일로 백업하거나 복원할 수 있습니다.
+          </p>
+          <div class="backup-actions">
+            <button type="button" id="exportJsonBtn" class="btn-secondary">
+              ⬇️ 백업 내보내기
+            </button>
+            <button type="button" id="importJsonBtn" class="btn-secondary">
+              ⬆️ 백업 불러오기
+            </button>
+            <input type="file" id="importFileInput" accept=".json,application/json" hidden>
+          </div>
+        </section>
+      </div>
+
+      <!-- 오른쪽(모바일 달력 아래): 선택한 날짜의 세로 타임라인 일정 및 기록 공간 -->
+      <div class="right-column">
+        <section class="diary-card" id="diaryCardSection" aria-label="선택한 날짜 일정 및 기록 작성">
+          <div class="diary-header">
+            <h2 id="selectedDateHeading" class="selected-date-heading">2027년 1월 1일 (금)</h2>
+            <span id="saveStatusBadge" class="save-status-badge">기록 없음</span>
+          </div>
+
+          <!-- 선택 날짜 일정 관리 (세로 타임라인 화이트 카드 & 토글 입력창) -->
+          <div class="schedule-section" aria-label="선택 날짜 일정 관리">
+            <div class="schedule-section-header">
+              <h3 class="schedule-section-title">📅 오늘의 일정</h3>
+              <div class="schedule-header-actions">
+                <span id="scheduleCountPill" class="schedule-total-pill">0건</span>
+                <button type="button" id="toggleScheduleFormBtn" class="btn-inline-add" aria-expanded="false">
+                  + 일정 추가
+                </button>
+              </div>
+            </div>
+
+            <!-- + 버튼을 누르면 나타나는 날짜·시간·제목·메모 입력창 -->
+            <div id="scheduleFormPanel" class="schedule-form-panel">
+              <div id="scheduleFormPanelTitle" class="schedule-form-panel-title">새 일정 작성</div>
+              <form id="scheduleForm" class="schedule-form" novalidate>
+                <div class="schedule-form-row">
+                  <div class="input-field-group">
+                    <label for="scheduleDateInput" class="input-field-label">날짜</label>
+                    <input
+                      type="date"
+                      id="scheduleDateInput"
+                      class="schedule-input"
+                      min="2027-01-01"
+                      max="2027-12-31"
+                      value="2027-01-01"
+                      aria-label="일정 날짜"
+                    >
+                  </div>
+                  <div class="input-field-group">
+                    <label for="scheduleTimeInput" class="input-field-label">시간 (선택)</label>
+                    <input
+                      type="time"
+                      id="scheduleTimeInput"
+                      class="schedule-input"
+                      aria-label="일정 시간"
+                    >
+                  </div>
+                </div>
+                <div class="input-field-group">
+                  <label for="scheduleTitleInput" class="input-field-label">제목 (필수)</label>
+                  <input
+                    type="text"
+                    id="scheduleTitleInput"
+                    class="schedule-input"
+                    placeholder="일정 제목을 입력하세요"
+                    aria-label="일정 제목"
+                    maxlength="100"
+                  >
+                </div>
+                <div class="input-field-group">
+                  <label for="scheduleMemoInput" class="input-field-label">메모 (선택)</label>
+                  <input
+                    type="text"
+                    id="scheduleMemoInput"
+                    class="schedule-input"
+                    placeholder="장소나 간단한 메모를 입력하세요"
+                    aria-label="일정 메모"
+                    maxlength="300"
+                  >
+                </div>
+                <div class="schedule-form-actions">
+                  <button type="submit" id="scheduleSubmitBtn" class="btn-yellow-save">
+                    저장하기
+                  </button>
+                  <button type="button" id="scheduleCancelEditBtn" class="btn-secondary">
+                    닫기
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 선택 날짜의 세로 타임라인 일정 목록 -->
+            <div id="scheduleList" class="timeline-container is-empty" aria-live="polite">
+              <!-- JavaScript로 선택된 날짜의 화이트 일정 카드 동적 렌더링 -->
+            </div>
+          </div>
+
+          <hr class="section-divider">
+
+          <!-- 오늘의 기분 선택 -->
+          <div>
+            <span class="section-label">오늘의 기분</span>
+            <div class="mood-grid" id="moodGrid" role="group" aria-label="오늘의 기분">
+              <button type="button" class="mood-btn" data-mood="😊 좋음">😊 좋음</button>
+              <button type="button" class="mood-btn" data-mood="🔥 활기참">🔥 활기참</button>
+              <button type="button" class="mood-btn" data-mood="😐 보통">😐 보통</button>
+              <button type="button" class="mood-btn" data-mood="😴 피곤함">😴 피곤함</button>
+              <button type="button" class="mood-btn" data-mood="😔 흐림">😔 흐림</button>
+            </div>
+          </div>
+
+          <!-- 일정 / 할 일 / 일기 메모 -->
+          <div>
+            <label for="diaryTextarea" class="section-label">오늘의 메모 · 일기</label>
+            <textarea
+              id="diaryTextarea"
+              class="diary-textarea"
+              placeholder="소중한 하루의 기록을 자유롭게 남겨보세요. (입력 시 자동 저장됩니다)"
+            ></textarea>
+          </div>
+
+          <!-- 저장 및 삭제 버튼 -->
+          <div class="action-buttons">
+            <button type="button" id="saveEntryBtn" class="btn-yellow-save">
+              💾 기록 저장하기
+            </button>
+            <button type="button" id="deleteEntryBtn" class="btn-danger">
+              🗑️ 메모 삭제
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 오른쪽 아래 노란색(+) 플로팅 추가 버튼 -->
+  <button type="button" id="fabAddBtn" class="fab-add-btn" aria-label="새 일정 입력창 열기" title="새 일정 추가">
+    +
+  </button>
+
+  <!-- 안내 토스트 메시지 -->
+  <div id="toastMessage" class="toast-message" role="status" aria-live="polite"></div>
+
+  <!-- 삭제/복원 확인용 커스텀 모달 -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalText">
+    <div class="modal-box">
+      <p id="modalText" class="modal-text">정말로 삭제하시겠습니까?</p>
+      <div class="modal-buttons">
+        <button type="button" id="modalCancelBtn" class="btn-secondary">취소</button>
+        <button type="button" id="modalConfirmBtn" class="btn-danger">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // 상수 및 상태 변수 설정 (기존 localStorage 키 및 데이터 구조 100% 유지)
+      const TARGET_YEAR = 2027;
+      const STORAGE_KEY = 'personal_diary_2027_v1';
+      const WEEKDAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+      const ENGLISH_MONTH_NAMES = [
+        'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+        'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+      ];
+
+      // 애플리케이션 상태 (최초 로드 시 2027년 1월 1일 선택)
+      let currentMonth = 0; // 0 = 1월, 11 = 12월
+      let selectedDateStr = '2027-01-01';
+      let currentMood = '';
+      let editingScheduleId = null; // 수정 중인 일정 ID (null이면 새 일정 등록 모드)
+      let diaryData = {};
+      let autoSaveTimer = null;
+      let toastTimer = null;
+
+      // DOM 요소 참조
+      const prevMonthBtn = document.getElementById('prevMonthBtn');
+      const nextMonthBtn = document.getElementById('nextMonthBtn');
+      const currentMonthTitle = document.getElementById('currentMonthTitle');
+      const koreanMonthPill = document.getElementById('koreanMonthPill');
+      const daysGrid = document.getElementById('daysGrid');
+      const selectedDateHeading = document.getElementById('selectedDateHeading');
+      const saveStatusBadge = document.getElementById('saveStatusBadge');
+
+      // 일정 관리 DOM 요소 참조
+      const scheduleCountPill = document.getElementById('scheduleCountPill');
+      const toggleScheduleFormBtn = document.getElementById('toggleScheduleFormBtn');
+      const fabAddBtn = document.getElementById('fabAddBtn');
+      const scheduleFormPanel = document.getElementById('scheduleFormPanel');
+      const scheduleFormPanelTitle = document.getElementById('scheduleFormPanelTitle');
+      const scheduleForm = document.getElementById('scheduleForm');
+      const scheduleDateInput = document.getElementById('scheduleDateInput');
+      const scheduleTitleInput = document.getElementById('scheduleTitleInput');
+      const scheduleTimeInput = document.getElementById('scheduleTimeInput');
+      const scheduleMemoInput = document.getElementById('scheduleMemoInput');
+      const scheduleSubmitBtn = document.getElementById('scheduleSubmitBtn');
+      const scheduleCancelEditBtn = document.getElementById('scheduleCancelEditBtn');
+      const scheduleList = document.getElementById('scheduleList');
+
+      // 기분 및 메모 DOM 요소 참조
+      const moodButtons = document.querySelectorAll('.mood-btn');
+      const diaryTextarea = document.getElementById('diaryTextarea');
+      const saveEntryBtn = document.getElementById('saveEntryBtn');
+      const deleteEntryBtn = document.getElementById('deleteEntryBtn');
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      const importJsonBtn = document.getElementById('importJsonBtn');
+      const importFileInput = document.getElementById('importFileInput');
+      const toastMessage = document.getElementById('toastMessage');
+
+      // 모달 관련 DOM 요소
+      const confirmModal = document.getElementById('confirmModal');
+      const modalText = document.getElementById('modalText');
+      const modalCancelBtn = document.getElementById('modalCancelBtn');
+      const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+      let modalConfirmCallback = null;
+
+      /**
+       * localStorage에서 기존 저장 데이터를 불러옵니다.
+       */
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              diaryData = parsed;
+            }
+          }
+        } catch (err) {
+          console.error('로컬 저장소 불러오기 오류:', err);
+          diaryData = {};
+        }
+      }
+
+      /**
+       * 현재 diaryData 객체를 localStorage에 저장합니다.
+       */
+      function persistToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(diaryData));
+        } catch (err) {
+          console.error('로컬 저장소 저장 오류:', err);
+          showToast('저장 공간이 부족하여 저장하지 못했습니다.');
+        }
+      }
+
+      /**
+       * 연, 월(0~11), 일을 'YYYY-MM-DD' 형식의 키로 변환합니다.
+       */
+      function formatDateKey(year, monthIndex, day) {
+        const m = String(monthIndex + 1).padStart(2, '0');
+        const d = String(day).padStart(2, '0');
+        return `${year}-${m}-${d}`;
+      }
+
+      /**
+       * 'YYYY-MM-DD' 키를 '2027년 1월 1일 (금)' 형식의 한국어 문자열로 변환합니다.
+       */
+      function formatKoreanDateHeading(dateKey) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+        const weekday = WEEKDAY_NAMES[dateObj.getDay()];
+        return `${y}년 ${m}월 ${d}일 (${weekday})`;
+      }
+
+      /**
+       * 현재 선택된 기분(currentMood)에 맞춰 기분 버튼의 활성화 UI를 갱신합니다.
+       */
+      function updateMoodButtonsUI() {
+        moodButtons.forEach((btn) => {
+          const isMatch = btn.dataset.mood === currentMood;
+          btn.classList.toggle('active', isMatch);
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
+      }
+
+      /**
+       * 하단 토스트 알림 메시지를 일정 시간 동안 표시합니다.
+       */
+      function showToast(message) {
+        toastMessage.textContent = message;
+        toastMessage.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastMessage.classList.remove('show');
+        }, 2600);
+      }
+
+      /**
+       * 커스텀 확인 모달을 엽니다.
+       */
+      function openConfirmModal(message, onConfirm) {
+        modalText.textContent = message;
+        modalConfirmCallback = onConfirm;
+        confirmModal.classList.add('open');
+      }
+
+      /**
+       * 커스텀 확인 모달을 닫습니다.
+       */
+      function closeConfirmModal() {
+        confirmModal.classList.remove('open');
+        modalConfirmCallback = null;
+      }
+
+      /**
+       * 고유 일정 ID를 생성합니다.
+       */
+      function generateScheduleId() {
+        return 'sch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      /**
+       * 특정 날짜의 일정 배열을 안전하게 반환합니다. (기존 데이터 호환 보장)
+       */
+      function getSchedulesForDate(dateKey) {
+        const entry = diaryData[dateKey];
+        if (!entry || !Array.isArray(entry.schedules)) {
+          return [];
+        }
+        return entry.schedules;
+      }
+
+      /**
+       * 일정을 시간순으로 정렬합니다. (시간이 있는 일정 우선 오름차순, 시간 없는 일정은 하단)
+       */
+      function sortSchedules(schedules) {
+        return [...schedules].sort((a, b) => {
+          const timeA = (a.time || '').trim();
+          const timeB = (b.time || '').trim();
+          if (timeA && timeB) return timeA.localeCompare(timeB);
+          if (timeA && !timeB) return -1;
+          if (!timeA && timeB) return 1;
+          return 0;
+        });
+      }
+
+      /**
+       * HH:MM 시간을 읽기 쉬운 한국어 시간 표기(예: 오전 09:30 / 오후 02:00)로 변환합니다.
+       */
+      function formatKoreanTime(timeStr) {
+        if (!timeStr) return '시간 미지정';
+        const match = /^(\d{2}):(\d{2})$/.exec(timeStr.trim());
+        if (!match) return timeStr;
+        const hour = Number(match[1]);
+        const minute = match[2];
+        const period = hour < 12 ? '오전' : '오후';
+        const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+        return `${period} ${String(displayHour).padStart(2, '0')}:${minute}`;
+      }
+
+      /**
+       * 해당 날짜에 저장된 내용(기분, 일기 메모, 일정 중 하나라도 있는지) 여부를 확인합니다.
+       */
+      function hasAnyRecord(entry) {
+        if (!entry) return false;
+        const hasMood = Boolean(entry.mood);
+        const hasText = Boolean(entry.text && entry.text.trim().length > 0);
+        const hasSchedules = Array.isArray(entry.schedules) && entry.schedules.length > 0;
+        return hasMood || hasText || hasSchedules;
+      }
+
+      /**
+       * 현재 월(currentMonth)에 해당하는 2027년 달력을 렌더링합니다.
+       */
+      function renderCalendar() {
+        // 상단 영문 월 이름 및 한국어 월 배지 업데이트
+        currentMonthTitle.textContent = ENGLISH_MONTH_NAMES[currentMonth];
+        koreanMonthPill.textContent = `${TARGET_YEAR}년 ${currentMonth + 1}월`;
+
+        // 1월(0)과 12월(11) 경계 버튼 상태 제어
+        prevMonthBtn.disabled = currentMonth === 0;
+        nextMonthBtn.disabled = currentMonth === 11;
+
+        // 해당 월의 시작 요일(0:일 ~ 6:토)과 마지막 날짜 계산
+        const firstDayOfWeek = new Date(TARGET_YEAR, currentMonth, 1).getDay();
+        const totalDaysInMonth = new Date(TARGET_YEAR, currentMonth + 1, 0).getDate();
+
+        daysGrid.innerHTML = '';
+
+        // 1일 이전 빈 칸 채우기
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          const emptyCell = document.createElement('div');
+          emptyCell.className = 'day-cell empty';
+          emptyCell.setAttribute('aria-hidden', 'true');
+          daysGrid.appendChild(emptyCell);
+        }
+
+        // 1일부터 말일까지 날짜 버튼 생성
+        for (let day = 1; day <= totalDaysInMonth; day++) {
+          const dateKey = formatDateKey(TARGET_YEAR, currentMonth, day);
+          const dayOfWeek = (firstDayOfWeek + day - 1) % 7;
+          const entry = diaryData[dateKey];
+          const schedules = getSchedulesForDate(dateKey);
+          const hasMemoOrMood = Boolean(entry && (entry.mood || (entry.text && entry.text.trim().length > 0)));
+
+          const cellBtn = document.createElement('button');
+          cellBtn.type = 'button';
+          cellBtn.className = 'day-cell';
+          cellBtn.dataset.date = dateKey;
+
+          let ariaInfo = formatKoreanDateHeading(dateKey);
+          if (schedules.length > 0) ariaInfo += `, 일정 ${schedules.length}건`;
+          if (hasMemoOrMood) ariaInfo += ', 기록 있음';
+          cellBtn.setAttribute('aria-label', ariaInfo);
+
+          // 일요일(0), 토요일(6) 클래스 부여 (핑크색 원 강조)
+          if (dayOfWeek === 0) cellBtn.classList.add('sun');
+          if (dayOfWeek === 6) cellBtn.classList.add('sat');
+
+          // 현재 선택된 날짜 강조
+          if (dateKey === selectedDateStr) {
+            cellBtn.classList.add('selected');
+            cellBtn.setAttribute('aria-pressed', 'true');
+          }
+
+          // 날짜 숫자 원형 컨테이너
+          const numCircle = document.createElement('span');
+          numCircle.className = 'day-num-circle';
+          numCircle.textContent = day;
+          cellBtn.appendChild(numCircle);
+
+          // 일정 및 기록 표시 영역 (일정이 있는 날짜에 작은 점 표시)
+          const indicatorDiv = document.createElement('div');
+          indicatorDiv.className = 'entry-indicator';
+
+          if (schedules.length > 0) {
+            const pinkDot = document.createElement('span');
+            pinkDot.className = 'schedule-pink-dot';
+            pinkDot.title = `일정 ${schedules.length}건`;
+            indicatorDiv.appendChild(pinkDot);
+          }
+
+          if (hasMemoOrMood) {
+            if (entry.mood) {
+              const moodMini = document.createElement('span');
+              moodMini.className = 'entry-mood-mini';
+              moodMini.textContent = entry.mood.split(' ')[0];
+              indicatorDiv.appendChild(moodMini);
+            } else if (schedules.length === 0) {
+              const dotSpan = document.createElement('span');
+              dotSpan.className = 'entry-dot';
+              indicatorDiv.appendChild(dotSpan);
+            }
+          }
+
+          cellBtn.appendChild(indicatorDiv);
+
+          // 날짜 클릭 이벤트
+          cellBtn.addEventListener('click', () => {
+            selectDate(dateKey);
+          });
+
+          daysGrid.appendChild(cellBtn);
+        }
+
+        // 마지막 주 빈 칸을 채워 달력 그리드 테두리 마감
+        const totalRenderedCells = firstDayOfWeek + totalDaysInMonth;
+        const remainder = totalRenderedCells % 7;
+        if (remainder !== 0) {
+          const trailingEmptyCount = 7 - remainder;
+          for (let i = 0; i < trailingEmptyCount; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'day-cell empty';
+            emptyCell.setAttribute('aria-hidden', 'true');
+            daysGrid.appendChild(emptyCell);
+          }
+        }
+      }
+
+      /**
+       * 일정 입력 패널을 엽니다 (+ 버튼 클릭 시 호출).
+       */
+      function openScheduleFormPanel(isEditMode = false) {
+        scheduleFormPanel.classList.add('open');
+        toggleScheduleFormBtn.setAttribute('aria-expanded', 'true');
+        scheduleFormPanelTitle.textContent = isEditMode ? '일정 수정하기' : '새 일정 추가';
+        if (!isEditMode) {
+          scheduleDateInput.value = selectedDateStr;
+        }
+      }
+
+      /**
+       * 일정 입력 폼을 초기 등록 상태로 되돌리고 패널을 닫습니다.
+       */
+      function resetScheduleForm(closePanel = true) {
+        editingScheduleId = null;
+        scheduleDateInput.value = selectedDateStr;
+        scheduleTitleInput.value = '';
+        scheduleTimeInput.value = '';
+        scheduleMemoInput.value = '';
+        scheduleSubmitBtn.textContent = '저장하기';
+        scheduleFormPanelTitle.textContent = '새 일정 추가';
+        if (closePanel) {
+          scheduleFormPanel.classList.remove('open');
+          toggleScheduleFormBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
+
+      /**
+       * 선택된 날짜의 일정 목록을 흰색 카드와 세로 타임라인으로 렌더링합니다.
+       */
+      function renderScheduleList() {
+        const schedules = sortSchedules(getSchedulesForDate(selectedDateStr));
+        scheduleCountPill.textContent = `${schedules.length}건`;
+        scheduleList.innerHTML = '';
+
+        if (schedules.length === 0) {
+          scheduleList.classList.add('is-empty');
+          const emptyDiv = document.createElement('div');
+          emptyDiv.className = 'schedule-empty';
+          emptyDiv.textContent = '등록된 일정이 없습니다. 오른쪽 아래 + 버튼을 눌러 일정을 추가해보세요.';
+          scheduleList.appendChild(emptyDiv);
+          return;
+        }
+
+        scheduleList.classList.remove('is-empty');
+
+        schedules.forEach((item) => {
+          const wrapper = document.createElement('div');
+          wrapper.className = 'timeline-item-wrapper';
+
+          // 세로 타임라인 노드 점
+          const nodeDot = document.createElement('span');
+          nodeDot.className = 'timeline-node';
+          nodeDot.setAttribute('aria-hidden', 'true');
+          wrapper.appendChild(nodeDot);
+
+          // 흰색(#FFFFFF) 일정 카드
+          const card = document.createElement('article');
+          card.className = 'schedule-item';
+          if (item.id === editingScheduleId) {
+            card.classList.add('editing');
+          }
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'schedule-item-info';
+
+          const timeTag = document.createElement('span');
+          timeTag.className = 'schedule-time-tag';
+          timeTag.textContent = item.time ? `⏰ ${formatKoreanTime(item.time)}` : '📌 종일 / 시간 미지정';
+          infoDiv.appendChild(timeTag);
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'schedule-item-title';
+          titleEl.textContent = item.title;
+          infoDiv.appendChild(titleEl);
+
+          if (item.memo && item.memo.trim()) {
+            const memoEl = document.createElement('div');
+            memoEl.className = 'schedule-item-memo';
+            memoEl.textContent = item.memo;
+            infoDiv.appendChild(memoEl);
+          }
+
+          card.appendChild(infoDiv);
+
+          // 수정 / 삭제 버튼 영역
+          const actionsDiv = document.createElement('div');
+          actionsDiv.className = 'schedule-item-actions';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn-item-edit';
+          editBtn.textContent = '✏️ 수정';
+          editBtn.setAttribute('aria-label', `${item.title} 일정 수정`);
+          editBtn.addEventListener('click', () => startEditSchedule(item.id));
+
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.className = 'btn-item-delete';
+          deleteBtn.textContent = '🗑️ 삭제';
+          deleteBtn.setAttribute('aria-label', `${item.title} 일정 삭제`);
+          deleteBtn.addEventListener('click', () => deleteScheduleItem(item.id, item.title));
+
+          actionsDiv.appendChild(editBtn);
+          actionsDiv.appendChild(deleteBtn);
+          card.appendChild(actionsDiv);
+
+          wrapper.appendChild(card);
+          scheduleList.appendChild(wrapper);
+        });
+      }
+
+      /**
+       * 일정 등록 또는 수정 저장 처리 (날짜 변경 이동도 지원)
+       */
+      function handleScheduleSubmit(event) {
+        event.preventDefault();
+
+        const rawDate = (scheduleDateInput.value || selectedDateStr).trim();
+        const targetDateKey = /^2027-\d{2}-\d{2}$/.test(rawDate) ? rawDate : selectedDateStr;
+        const title = scheduleTitleInput.value.trim();
+        const time = scheduleTimeInput.value.trim();
+        const memo = scheduleMemoInput.value.trim();
+
+        if (!title) {
+          showToast('일정 제목을 입력해주세요.');
+          scheduleTitleInput.focus();
+          return;
+        }
+
+        if (editingScheduleId) {
+          // 기존 선택 날짜에서 수정할 일정 찾기
+          const prevEntry = diaryData[selectedDateStr] || { mood: '', text: '', schedules: [] };
+          const prevSchedules = Array.isArray(prevEntry.schedules) ? [...prevEntry.schedules] : [];
+          const targetIdx = prevSchedules.findIndex((s) => s.id === editingScheduleId);
+
+          if (targetDateKey === selectedDateStr) {
+            if (targetIdx !== -1) {
+              prevSchedules[targetIdx] = {
+                ...prevSchedules[targetIdx],
+                title,
+                time,
+                memo
+              };
+            }
+            diaryData[selectedDateStr] = {
+              mood: prevEntry.mood || currentMood || '',
+              text: prevEntry.text !== undefined ? prevEntry.text : diaryTextarea.value,
+              schedules: prevSchedules,
+              updatedAt: new Date().toISOString()
+            };
+          } else {
+            // 날짜가 변경된 경우 기존 날짜에서 제거 후 대상 날짜로 이동
+            const movedItem = targetIdx !== -1
+              ? { ...prevSchedules[targetIdx], title, time, memo }
+              : { id: generateScheduleId(), title, time, memo };
+            const filteredPrev = prevSchedules.filter((s) => s.id !== editingScheduleId);
+
+            if (filteredPrev.length === 0 && !prevEntry.mood && !(prevEntry.text && prevEntry.text.trim())) {
+              delete diaryData[selectedDateStr];
+            } else {
+              diaryData[selectedDateStr] = {
+                ...prevEntry,
+                schedules: filteredPrev,
+                updatedAt: new Date().toISOString()
+              };
+            }
+
+            const destEntry = diaryData[targetDateKey] || { mood: '', text: '', schedules: [] };
+            const destSchedules = Array.isArray(destEntry.schedules) ? [...destEntry.schedules] : [];
+            destSchedules.push(movedItem);
+            diaryData[targetDateKey] = {
+              ...destEntry,
+              schedules: destSchedules,
+              updatedAt: new Date().toISOString()
+            };
+          }
+          showToast('일정이 수정되었습니다.');
+        } else {
+          // 새 일정 추가
+          const destEntry = diaryData[targetDateKey] || { mood: '', text: '', schedules: [] };
+          const destSchedules = Array.isArray(destEntry.schedules) ? [...destEntry.schedules] : [];
+          destSchedules.push({
+            id: generateScheduleId(),
+            title,
+            time,
+            memo
+          });
+
+          diaryData[targetDateKey] = {
+            mood: destEntry.mood || (targetDateKey === selectedDateStr ? currentMood : '') || '',
+            text: destEntry.text !== undefined ? destEntry.text : (targetDateKey === selectedDateStr ? diaryTextarea.value : ''),
+            schedules: destSchedules,
+            updatedAt: new Date().toISOString()
+          };
+          showToast('새 일정이 저장되었습니다.');
+        }
+
+        persistToStorage();
+
+        // 대상 날짜가 현재 달력의 다른 월이라면 해당 월로 자연스럽게 이동
+        const targetMonthIdx = Number(targetDateKey.split('-')[1]) - 1;
+        if (targetMonthIdx >= 0 && targetMonthIdx <= 11) {
+          currentMonth = targetMonthIdx;
+        }
+
+        resetScheduleForm(true);
+        selectDate(targetDateKey);
+        updateStatusBadge(true, '✓ 저장 완료');
+      }
+
+      /**
+       * 선택한 일정을 입력창에 불러와 수정 모드로 전환합니다.
+       */
+      function startEditSchedule(scheduleId) {
+        const schedules = getSchedulesForDate(selectedDateStr);
+        const target = schedules.find((s) => s.id === scheduleId);
+        if (!target) return;
+
+        editingScheduleId = target.id;
+        scheduleDateInput.value = selectedDateStr;
+        scheduleTitleInput.value = target.title || '';
+        scheduleTimeInput.value = target.time || '';
+        scheduleMemoInput.value = target.memo || '';
+        scheduleSubmitBtn.textContent = '수정 저장';
+
+        openScheduleFormPanel(true);
+        renderScheduleList();
+        scheduleFormPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        scheduleTitleInput.focus();
+      }
+
+      /**
+       * 확인 모달 후 해당 일정을 삭제합니다.
+       */
+      function deleteScheduleItem(scheduleId, scheduleTitle) {
+        openConfirmModal(`'${scheduleTitle}' 일정을 삭제할까요?`, () => {
+          const existingEntry = diaryData[selectedDateStr];
+          if (!existingEntry || !Array.isArray(existingEntry.schedules)) return;
+
+          const filtered = existingEntry.schedules.filter((s) => s.id !== scheduleId);
+
+          if (editingScheduleId === scheduleId) {
+            resetScheduleForm(true);
+          }
+
+          if (filtered.length === 0 && !existingEntry.mood && !(existingEntry.text && existingEntry.text.trim())) {
+            delete diaryData[selectedDateStr];
+          } else {
+            diaryData[selectedDateStr] = {
+              ...existingEntry,
+              schedules: filtered,
+              updatedAt: new Date().toISOString()
+            };
+          }
+
+          persistToStorage();
+          updateStatusBadge(hasAnyRecord(diaryData[selectedDateStr]), '✓ 자동 저장됨');
+          renderScheduleList();
+          renderCalendar();
+          showToast('일정이 삭제되었습니다.');
+        });
+      }
+
+      /**
+       * 특정 날짜를 선택하고 하단 일정 및 기록 에디터를 해당 날짜의 데이터로 채웁니다.
+       */
+      function selectDate(dateKey) {
+        selectedDateStr = dateKey;
+        const entry = diaryData[dateKey] || { mood: '', text: '', schedules: [] };
+
+        // 제목 업데이트
+        selectedDateHeading.textContent = formatKoreanDateHeading(dateKey);
+
+        // 일정 입력창 날짜 동기화 및 일정 목록 렌더링
+        resetScheduleForm(true);
+        renderScheduleList();
+
+        // 기분 버튼 상태 업데이트
+        currentMood = entry.mood || '';
+        updateMoodButtonsUI();
+
+        // 텍스트 영역 업데이트
+        diaryTextarea.value = entry.text || '';
+
+        // 저장 상태 배지 업데이트
+        updateStatusBadge(hasAnyRecord(entry));
+
+        // 달력 선택 하이라이트 갱신
+        renderCalendar();
+      }
+
+      /**
+       * 현재 선택된 날짜의 기분과 메모를 저장합니다. (기존 일정 목록은 보존)
+       */
+      function saveCurrentEntry(showNotification = false) {
+        const trimmedText = diaryTextarea.value.trim();
+        const existingSchedules = getSchedulesForDate(selectedDateStr);
+
+        if (!currentMood && !trimmedText && existingSchedules.length === 0) {
+          // 기분, 메모, 일정이 모두 비어 있으면 데이터에서 제거
+          delete diaryData[selectedDateStr];
+          persistToStorage();
+          updateStatusBadge(false);
+          renderCalendar();
+          if (showNotification) {
+            showToast('내용이 비어 있어 빈 기록으로 정리되었습니다.');
+          }
+          return;
+        }
+
+        diaryData[selectedDateStr] = {
+          mood: currentMood,
+          text: diaryTextarea.value,
+          schedules: existingSchedules,
+          updatedAt: new Date().toISOString()
+        };
+
+        persistToStorage();
+        updateStatusBadge(true, showNotification ? '✓ 저장 완료' : '✓ 자동 저장됨');
+        renderCalendar();
+
+        if (showNotification) {
+          showToast('저장되었습니다.');
+        }
+      }
+
+      /**
+       * 현재 선택된 날짜의 기분 및 일기 메모를 삭제합니다. (등록된 일정은 유지)
+       */
+      function deleteCurrentEntry() {
+        const hasMemoOrMood = Boolean(currentMood || diaryTextarea.value.trim());
+        if (!hasMemoOrMood) {
+          showToast('삭제할 기분이나 일기 메모가 없습니다.');
+          return;
+        }
+
+        openConfirmModal(`${formatKoreanDateHeading(selectedDateStr)}의 기분과 일기 메모를 삭제할까요?`, () => {
+          const existingSchedules = getSchedulesForDate(selectedDateStr);
+          currentMood = '';
+          diaryTextarea.value = '';
+
+          if (existingSchedules.length > 0) {
+            diaryData[selectedDateStr] = {
+              mood: '',
+              text: '',
+              schedules: existingSchedules,
+              updatedAt: new Date().toISOString()
+            };
+          } else {
+            delete diaryData[selectedDateStr];
+          }
+
+          persistToStorage();
+          updateMoodButtonsUI();
+          updateStatusBadge(hasAnyRecord(diaryData[selectedDateStr]));
+          renderCalendar();
+          showToast('기분과 일기 메모가 삭제되었습니다.');
+        });
+      }
+
+      /**
+       * 상단 배지에 저장 상태를 표시합니다.
+       */
+      function updateStatusBadge(hasContent, customText) {
+        if (customText) {
+          saveStatusBadge.textContent = customText;
+          saveStatusBadge.className = 'save-status-badge saved';
+          return;
+        }
+        if (hasContent) {
+          saveStatusBadge.textContent = '✓ 저장됨';
+          saveStatusBadge.className = 'save-status-badge saved';
+        } else {
+          saveStatusBadge.textContent = '기록 없음';
+          saveStatusBadge.className = 'save-status-badge';
+        }
+      }
+
+      /**
+       * JSON 파일로 전체 기록을 내보냅니다 (백업).
+       */
+      function exportDiaryAsJson() {
+        try {
+          const exportPayload = {
+            app: '2027-personal-digital-diary',
+            exportedAt: new Date().toISOString(),
+            data: diaryData
+          };
+          const jsonStr = JSON.stringify(exportPayload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `2027_다이어리_백업_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+
+          showToast('백업 파일(JSON)이 다운로드되었습니다.');
+        } catch (error) {
+          console.error('내보내기 오류:', error);
+          showToast('백업 파일 생성 중 오류가 발생했습니다.');
+        }
+      }
+
+      /**
+       * JSON 백업 파일을 읽어 데이터를 복원합니다.
+       */
+      function handleImportFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const importedData = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+
+            if (!importedData || typeof importedData !== 'object' || Array.isArray(importedData)) {
+              throw new Error('올바르지 않은 백업 파일 형식');
+            }
+
+            openConfirmModal('백업 파일을 불러오면 기존 기록과 병합/덮어쓰기 됩니다. 진행할까요?', () => {
+              // 2027년 형식(YYYY-MM-DD) 키만 안전하게 병합 (기존 백업 파일의 schedules 유무도 호환)
+              Object.keys(importedData).forEach((key) => {
+                if (/^2027-\d{2}-\d{2}$/.test(key) && typeof importedData[key] === 'object' && importedData[key] !== null) {
+                  const item = importedData[key];
+                  diaryData[key] = {
+                    mood: typeof item.mood === 'string' ? item.mood : '',
+                    text: typeof item.text === 'string' ? item.text : '',
+                    schedules: Array.isArray(item.schedules) ? item.schedules : [],
+                    updatedAt: item.updatedAt || new Date().toISOString()
+                  };
+                }
+              });
+              persistToStorage();
+              selectDate(selectedDateStr);
+              showToast('백업 데이터를 성공적으로 복원했습니다.');
+            });
+          } catch (err) {
+            console.error('복원 오류:', err);
+            showToast('유효한 2027 다이어리 JSON 파일이 아닙니다.');
+          } finally {
+            importFileInput.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // ========================================================================
+      // 이벤트 리스너 등록
+      // ========================================================================
+
+      // 이전 달 이동 (2027년 1월 이상)
+      prevMonthBtn.addEventListener('click', () => {
+        if (currentMonth > 0) {
+          currentMonth--;
+          // 해당 월의 1일로 자동 선택 이동
+          selectDate(formatDateKey(TARGET_YEAR, currentMonth, 1));
+        } else {
+          showToast('2027년 1월이 첫 달입니다.');
+        }
+      });
+
+      // 다음 달 이동 (2027년 12월 이하)
+      nextMonthBtn.addEventListener('click', () => {
+        if (currentMonth < 11) {
+          currentMonth++;
+          // 해당 월의 1일로 자동 선택 이동
+          selectDate(formatDateKey(TARGET_YEAR, currentMonth, 1));
+        } else {
+          showToast('2027년 12월이 마지막 달입니다.');
+        }
+      });
+
+      // 일정 입력창 열기/닫기 (+ 버튼 및 인라인 추가 버튼)
+      function openNewScheduleInput() {
+        resetScheduleForm(false);
+        openScheduleFormPanel(false);
+        scheduleFormPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        scheduleTitleInput.focus();
+      }
+
+      fabAddBtn.addEventListener('click', openNewScheduleInput);
+      toggleScheduleFormBtn.addEventListener('click', () => {
+        if (scheduleFormPanel.classList.contains('open') && !editingScheduleId) {
+          resetScheduleForm(true);
+        } else {
+          openNewScheduleInput();
+        }
+      });
+
+      // 일정 등록/수정 폼 제출 및 닫기 이벤트
+      scheduleForm.addEventListener('submit', handleScheduleSubmit);
+      scheduleCancelEditBtn.addEventListener('click', () => {
+        resetScheduleForm(true);
+        renderScheduleList();
+      });
+
+      // 일정 입력창 작성 중 안내 표시
+      [scheduleTitleInput, scheduleTimeInput, scheduleMemoInput].forEach((inputEl) => {
+        inputEl.addEventListener('input', () => {
+          saveStatusBadge.textContent = '일정 입력 중...';
+          saveStatusBadge.className = 'save-status-badge';
+        });
+      });
+
+      // 오늘의 기분 선택 버튼 클릭 이벤트
+      moodButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const clickedMood = btn.dataset.mood || '';
+          currentMood = currentMood === clickedMood ? '' : clickedMood;
+          updateMoodButtonsUI();
+          saveCurrentEntry(false);
+          showToast('기분이 자동 저장되었습니다.');
+        });
+      });
+
+      // 메모 입력 시 디바운스 자동 저장 (새로고침 후에도 유지)
+      diaryTextarea.addEventListener('input', () => {
+        saveStatusBadge.textContent = '작성 중...';
+        saveStatusBadge.className = 'save-status-badge';
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = setTimeout(() => {
+          saveCurrentEntry(false);
+          showToast('자동 저장되었습니다.');
+        }, 500);
+      });
+
+      // 페이지를 떠나거나 새로고침하기 직전 예약된 자동 저장 즉시 반영
+      window.addEventListener('beforeunload', () => {
+        if (autoSaveTimer) {
+          clearTimeout(autoSaveTimer);
+          saveCurrentEntry(false);
+        }
+      });
+
+      // 수동 저장 버튼
+      saveEntryBtn.addEventListener('click', () => {
+        clearTimeout(autoSaveTimer);
+        saveCurrentEntry(true);
+      });
+
+      // 삭제 버튼
+      deleteEntryBtn.addEventListener('click', deleteCurrentEntry);
+
+      // 백업 내보내기 / 불러오기 버튼
+      exportJsonBtn.addEventListener('click', exportDiaryAsJson);
+      importJsonBtn.addEventListener('click', () => importFileInput.click());
+      importFileInput.addEventListener('change', handleImportFile);
+
+      // 모달 버튼 이벤트
+      modalCancelBtn.addEventListener('click', closeConfirmModal);
+      modalConfirmBtn.addEventListener('click', () => {
+        if (typeof modalConfirmCallback === 'function') {
+          modalConfirmCallback();
+        }
+        closeConfirmModal();
+      });
+      confirmModal.addEventListener('click', (e) => {
+        if (e.target === confirmModal) closeConfirmModal();
+      });
+
+      // 앱 초기화 실행
+      loadFromStorage();
+      selectDate('2027-01-01');
+    })();
+  </script>
+</body>
+</html>
